@@ -1,0 +1,49 @@
+# Node.js
+# Build a general Node.js project with npm.
+# Add steps that analyze code, save build artifacts, deploy, and more:
+# https://docs.microsoft.com/azure/devops/pipelines/languages/javascript
+
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  azureSubscription: 'github.com_madmaxxi'
+  appName: 'royal-sidr-honey'
+  packagePath: '$(Build.ArtifactStagingDirectory)/app.zip'
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '18.x'
+    displayName: 'Setup Node.js'
+
+  - script: |
+      npm ci
+      npm run build
+    displayName: 'Install dependencies & Build'
+
+  - task: CopyFiles@2
+    inputs:
+      SourceFolder: '$(System.DefaultWorkingDirectory)'
+      Contents: 'build/**'
+      TargetFolder: '$(Build.ArtifactStagingDirectory)/site'
+    displayName: 'Copy build output to staging'
+
+  - task: ArchiveFiles@2
+    inputs:
+      rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/site'
+      includeRootFolder: false
+      archiveFile: '$(Build.ArtifactStagingDirectory)/app.zip'
+      replaceExistingArchive: true
+    displayName: 'Create deployment package (app.zip)'
+
+  - task: AzureWebApp@1
+    inputs:
+      azureSubscription: '$(azureSubscription)'
+      appName: '$(appName)'
+      package: '$(packagePath)'
+    displayName: 'Deploy to Azure Web App'
+
